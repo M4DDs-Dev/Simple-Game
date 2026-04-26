@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PROJECT 01 - V7 ULTIMATE STABLE</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        body { background: #050505; color: white; font-family: 'Arial', sans-serif; overflow: hidden; height: 100vh; }
+
+        /* --- SCREENS --- */
+        .screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100%; position: absolute; top: 0; left: 0; background: #050505; z-index: 1000; padding: 20px; }
+        .title { color: #ff3e3e; font-size: 38px; font-weight: 900; text-shadow: 0 0 20px #ff3e3e; margin-bottom: 25px; letter-spacing: 2px; }
+        .btn { width: 100%; max-width: 280px; padding: 16px; margin: 8px; background: #111; border: 2px solid #ff3e3e; color: white; border-radius: 15px; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; }
+        .btn:active { background: #ff3e3e; transform: scale(0.95); }
+        
+        #scr-over, #scr-pause { background: rgba(0,0,0,0.9); display: none; z-index: 2000; }
+
+        /* --- SETTINGS --- */
+        .panel { background: #111; padding: 20px; border-radius: 15px; border: 1px solid #333; width: 100%; max-width: 300px; margin-bottom: 15px; }
+        label { display: block; margin-bottom: 10px; font-size: 14px; color: #ff3e3e; font-weight: bold; }
+        input[type="range"] { width: 100%; height: 8px; accent-color: #ff3e3e; margin-bottom: 20px; }
+
+        /* --- GAMEPLAY HUD --- */
+        #game-screen { display: none; flex-direction: column; align-items: center; width: 100%; height: 100vh; background: #000; position: fixed; top: 0; left: 0; z-index: 100; }
+        .hud { width: 100%; padding: 12px; background: #111; display: flex; flex-direction: column; border-bottom: 3px solid #ff3e3e; }
+        .hud-top { display: flex; justify-content: space-between; width: 100%; align-items: center; }
+        .hud-bottom { font-size: 11px; color: #ff3e3e; margin-top: 5px; font-weight: bold; letter-spacing: 1px; }
+        
+        canvas { background: #000; border: 1px solid #222; margin-top: 8px; box-shadow: 0 0 15px rgba(255,62,62,0.2); }
+
+        /* --- CONTROLS --- */
+        #controls { display: none; position: fixed; bottom: 25px; width: 100%; justify-content: space-around; align-items: center; z-index: 400; }
+        .dpad { display: grid; grid-template-columns: repeat(3, 68px); gap: 12px; }
+        .k { width: 68px; height: 68px; background: rgba(40,40,40,0.85); border: 2px solid #ff3e3e; color: white; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 0 #900; }
+        .k:active { transform: translateY(4px); box-shadow: none; background: #ff3e3e; }
+        .btn-a { width: 95px; height: 95px; border-radius: 50%; background: #ff3e3e; color: white; font-size: 32px; font-weight: bold; border: none; box-shadow: 0 6px #900; }
+        .btn-a:active { transform: translateY(6px); box-shadow: none; }
+    </style>
+</head>
+<body onload="loadSavedSettings()">
+
+<div id="scr-main" class="screen">
+    <h1 class="title">PROJECT 01</h1>
+    <button class="btn" onclick="show('scr-modes')">MULAI GAME</button>
+    <button class="btn" onclick="show('scr-settings')">PENGATURAN</button>
+</div>
+
+<div id="scr-modes" class="screen" style="display:none">
+    <h2 style="color:#ff3e3e; margin-bottom:20px">PILIH MODE</h2>
+    <button class="btn" onclick="setDiff(1, 'EASY')">EASY</button>
+    <button class="btn" onclick="setDiff(2.5, 'MEDIUM')">MEDIUM</button>
+    <button class="btn" onclick="setDiff(5, 'HARD')">HARD</button>
+    <button class="btn" onclick="setDiff(10, 'IMPOSSIBLE')">IMPOSSIBLE</button>
+    <button class="btn" style="border-color:#555" onclick="show('scr-main')">KEMBALI</button>
+</div>
+
+<div id="scr-games" class="screen" style="display:none">
+    <button class="btn" onclick="launch('shoot')">ALIEN WARS</button>
+    <button class="btn" onclick="launch('mario')">MARIO WORLD</button>
+    <button class="btn" onclick="launch('race')">TURBO RACER</button>
+    <button class="btn" onclick="launch('tetris')">RETRO TETRIS</button>
+    <button class="btn" style="border-color:#555" onclick="show('scr-modes')">KEMBALI</button>
+</div>
+
+<div id="scr-settings" class="screen" style="display:none">
+    <h1 class="title" style="font-size:24px">SETTINGS</h1>
+    <div class="panel">
+        <label>SENSITIVITAS: <span id="v-sens">5</span></label>
+        <input type="range" id="i-sens" min="2" max="15" value="5" oninput="document.getElementById('v-sens').innerText=this.value">
+    </div>
+    <button class="btn" onclick="saveSets()">SIMPAN PERMANEN</button>
+    <button class="btn" style="border-color:#555" onclick="show('scr-main')">KEMBALI</button>
+</div>
+
+<div id="scr-over" class="screen">
+    <h1 style="color:red; font-size:45px">GAME OVER</h1>
+    <button class="btn" onclick="retry()">ULANGI</button>
+    <button class="btn" onclick="location.reload()">MENU UTAMA</button>
+</div>
+
+<div id="game-screen">
+    <div class="hud">
+        <div class="hud-top">
+            <button onclick="pauseGame()" style="background:#ff3e3e; border:none; color:white; padding:8px 15px; border-radius:8px; font-weight:bold">PAUSE</button>
+            <div id="hud-stats" style="font-weight:bold; font-size:18px">SCORE: 0</div>
+        </div>
+        <div class="hud-bottom" id="hud-mode">MODE: -</div>
+    </div>
+    <canvas id="canvas"></canvas>
+</div>
+
+<div id="controls">
+    <div class="dpad">
+        <div></div><div class="k" id="btn-u">▲</div><div></div>
+        <div class="k" id="btn-l">◀</div><div></div><div class="k" id="btn-r">▶</div>
+        <div></div><div class="k" id="btn-d">▼</div><div></div>
+    </div>
+    <div class="action"><button class="btn-a" id="btn-a">A</button></div>
+</div>
+
+<script>
+    const cvs = document.getElementById('canvas'), ctx = cvs.getContext('2d');
+    let game, anim, frame=0, isPaused=false, score=0, hp=3, diff=1, modeName='EASY', sens=5;
+    let keys = { l:0, r:0, u:0, d:0, a:0 };
+
+    // --- DESIGN RENDERERS ---
+    function drawShip(x, y, w, h) {
+        ctx.fillStyle = "#0f0"; ctx.beginPath(); ctx.moveTo(x+w/2, y); ctx.lineTo(x, y+h); ctx.lineTo(x+w, y+h); ctx.fill(); 
+        ctx.fillStyle = "#004400"; ctx.fillRect(x+w/2-2, y+5, 4, 10);
+        ctx.fillStyle = "#fff"; ctx.fillRect(x-2, y+h-5, 4, 5); ctx.fillRect(x+w-2, y+h-5, 4, 5);
+    }
+    function drawAlien(x, y, w, h) {
+        ctx.fillStyle = "#f00"; ctx.fillRect(x+4, y, w-8, h);
+        ctx.fillStyle = "#fff"; ctx.fillRect(x+6, y+3, 4, 4); ctx.fillRect(x+w-10, y+3, 4, 4);
+        ctx.strokeStyle = "#f00"; ctx.strokeRect(x, y, w, h);
+    }
+    function drawMario(x, y, w, h) {
+        ctx.fillStyle = "#ff3e3e"; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "#000"; ctx.fillRect(x+w-8, y+4, 6, 4); // Mata
+        ctx.fillStyle = "#800"; ctx.fillRect(x, y, w, 5); // Topi
+    }
+    function drawCar(x, y, w, h, color) {
+        ctx.fillStyle = "#111"; ctx.fillRect(x-3, y+8, 6, 12); ctx.fillRect(x+w-3, y+8, 6, 12); // Ban Depan
+        ctx.fillRect(x-3, y+h-20, 6, 12); ctx.fillRect(x+w-3, y+h-20, 6, 12); // Ban Belakang
+        ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "#87CEEB"; ctx.fillRect(x+4, y+10, w-8, 15); // Kaca
+        ctx.fillStyle = "#fff"; ctx.fillRect(x+2, y, 6, 4); ctx.fillRect(x+w-8, y, 6, 4); // Lampu
+    }
+
+    // --- SYSTEM ---
+    function saveSets() {
+        sens = parseInt(document.getElementById('i-sens').value);
+        localStorage.setItem('p01_sens', sens);
+        alert("PENGATURAN DISIMPAN!"); show('scr-main');
+    }
+    function loadSavedSettings() {
+        const s = localStorage.getItem('p01_sens');
+        if(s) { sens = parseInt(s); document.getElementById('i-sens').value = s; document.getElementById('v-sens').innerText = s; }
+    }
+    function show(id) { document.querySelectorAll('.screen').forEach(s => s.style.display='none'); if(id!=='none') document.getElementById(id).style.display='flex'; }
+    function setDiff(v, name) { diff = v; modeName = name; show('scr-games'); }
+
+    // Controller Responsif
+    function bind(id, k) {
+        const el = document.getElementById(id);
+        const press = (e) => { e.preventDefault(); keys[k] = 1; };
+        const release = (e) => { e.preventDefault(); keys[k] = 0; };
+        el.addEventListener('touchstart', press, {passive: false});
+        el.addEventListener('touchend', release, {passive: false});
+    }
+    bind('btn-l','l'); bind('btn-r','r'); bind('btn-u','u'); bind('btn-d','d'); bind('btn-a','a');
+
+    let obj, enemies, eb, pb, plats;
+
+    function launch(type) {
+        show('none');
+        document.getElementById('game-screen').style.display='flex';
+        document.getElementById('controls').style.display='flex';
+        document.getElementById('hud-mode').innerText = `MISSION: ${type.toUpperCase()} | LEVEL: ${modeName}`;
+        game = type; score = 0; hp = 3; frame = 0; isPaused = false;
+        resetObj();
+        engine();
+    }
+
+    function resetObj() {
+        if(game==='shoot'){ cvs.width=300; cvs.height=320; obj={x:135,y:280,w:30,h:25}; enemies=[]; eb=[]; pb=[]; spawnAliens(); }
+        if(game==='mario'){ cvs.width=320; cvs.height=200; obj={x:50,y:50,w:20,h:20,vy:0,g:false,cx:0}; plats=[]; for(let i=0;i<100;i++) plats.push({x:i*200,y:(i===0)?150:180-(Math.random()*80),w:110,h:40}); }
+        if(game==='race'){ cvs.width=240; cvs.height=380; obj={x:100,y:300,w:35,h:65}; enemies=[]; }
+        if(game==='tetris'){ cvs.width=240; cvs.height=380; obj={x:4,y:0,m:[[1,1,1],[0,1,0],[0,0,0]]}; }
+    }
+
+    function spawnAliens() { for(let i=0;i<12;i++) enemies.push({x:(i%6)*45+20,y:Math.floor(i/6)*40+30,w:25,h:20,v:true}); }
+    function retry() { cancelAnimationFrame(anim); resetObj(); score=0; hp=3; frame=0; isPaused=false; show('none'); engine(); }
+    function pauseGame() { isPaused=!isPaused; if(isPaused) cancelAnimationFrame(anim); else engine(); }
+
+    function engine() {
+        if(isPaused) return;
+        ctx.fillStyle=(game==='race')?'#222':'#000'; ctx.fillRect(0,0,cvs.width,cvs.height);
+        frame++;
+
+        if(game==='shoot'){
+            if(keys.l && obj.x>0) obj.x-=sens; if(keys.r && obj.x<cvs.width-obj.w) obj.x+=sens;
+            if(keys.a && frame%10===0) pb.push({x:obj.x+obj.w/2-2,y:obj.y,w:4,h:12});
+            drawShip(obj.x, obj.y, obj.w, obj.h);
+            enemies.forEach(e=>{ if(!e.v)return; drawAlien(e.x, e.y, e.w, e.h); if(Math.random()<(0.006*diff)) eb.push({x:e.x+10,y:e.y,w:4,h:10}); });
+            pb.forEach((p,i)=>{ p.y-=8; ctx.fillStyle='#0ff'; ctx.fillRect(p.x,p.y,p.w,p.h); enemies.forEach(e=>{if(e.v&&p.x<e.x+e.w&&p.x+p.w>e.x&&p.y<e.y+e.h){e.v=false;pb.splice(i,1);score+=10;}}); });
+            eb.forEach((b,i)=>{ b.y+=(3+diff); ctx.fillStyle='#ff0'; ctx.fillRect(b.x,b.y,b.w,b.h); if(b.x<obj.x+obj.w&&b.x+b.w>obj.x&&b.y<obj.y+obj.h){eb.splice(i,1);hp--; if(hp<=0) show('scr-over'); } });
+            if(enemies.every(e=>!e.v)) spawnAliens();
+            document.getElementById('hud-stats').innerText=`HP: ${hp} | SCORE: ${score}`;
+        }
+        else if(game==='mario'){
+            if(keys.l) obj.x-=sens; if(keys.r) obj.x+=sens;
+            if(keys.a && obj.g){ obj.vy=-13; obj.g=false; }
+            obj.vy+=0.8; obj.y+=obj.vy; obj.cx=obj.x-50;
+            ctx.save(); ctx.translate(-obj.cx,0);
+            plats.forEach(p=>{ 
+                ctx.fillStyle='#4d2600'; ctx.fillRect(p.x,p.y,p.w,p.h); // Tanah
+                ctx.fillStyle='#2d5a27'; ctx.fillRect(p.x,p.y,p.w,10); // Rumput
+                if(obj.y+obj.h>p.y && obj.y+obj.h<p.y+20 && obj.x+obj.w>p.x && obj.x<p.x+p.w && obj.vy>=0){obj.y=p.y-obj.h;obj.vy=0;obj.g=true;} 
+            });
+            drawMario(obj.x, obj.y, obj.w, obj.h);
+            ctx.restore(); if(obj.y>250) show('scr-over');
+            document.getElementById('hud-stats').innerText=`DISTANCE: ${Math.floor(obj.x)}m`;
+        }
+        else if(game==='race'){
+            ctx.strokeStyle="#fff"; ctx.setLineDash([30, 30]); ctx.lineDashOffset=-frame*10;
+            ctx.beginPath(); ctx.moveTo(cvs.width/2,0); ctx.lineTo(cvs.width/2,cvs.height); ctx.stroke();
+            if(keys.l && obj.x>10) obj.x-=sens; if(keys.r && obj.x<cvs.width-obj.w-10) obj.x+=sens;
+            drawCar(obj.x, obj.y, obj.w, obj.h, "#ff3e3e");
+            if(frame % Math.max(15, 60-diff*6) === 0) enemies.push({x:15+Math.random()*(cvs.width-50),y:-100,w:35,h:65});
+            enemies.forEach((e,i)=>{ e.y+=(5+diff); drawCar(e.x, e.y, e.w, e.h, "#0af"); if(obj.x<e.x+e.w&&obj.x+obj.w>e.x&&obj.y<e.y+e.h) show('scr-over'); if(e.y>400){enemies.splice(i,1);score++;} });
+            document.getElementById('hud-stats').innerText=`SCORE: ${score}`;
+        }
+        else if(game==='tetris'){
+            obj.m.forEach((r,y)=>r.forEach((v,x)=>{ 
+                if(v){
+                    ctx.fillStyle='#ff3e3e'; ctx.fillRect((obj.x+x)*24,(obj.y+y)*24,22,22);
+                    ctx.strokeStyle='#fff'; ctx.strokeRect((obj.x+x)*24+2,(obj.y+y)*24+2,18,18);
+                }
+            }));
+            if(frame%Math.max(5, 30-diff)===0) obj.y++;
+            if(keys.l){obj.x--;keys.l=0;} if(keys.r){obj.x++;keys.r=0;}
+            if(obj.y>15){obj.y=0;score+=10;}
+            document.getElementById('hud-stats').innerText=`SCORE: ${score}`;
+        }
+        anim = requestAnimationFrame(engine);
+    }
+</script>
+</body>
+</html>
